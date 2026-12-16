@@ -7,7 +7,7 @@ fn main() {
     let search_dir = env::var("SEARCH_DIR").unwrap();
 
     let files = get_files(&search_dir);
-    println!("{files:#?}, {}", files.len());
+    println!("{}", files.len());
 
     let cores = std::thread::available_parallelism()
         .map(NonZeroUsize::get)
