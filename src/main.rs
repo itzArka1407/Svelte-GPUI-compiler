@@ -9,12 +9,25 @@ fn main() {
     let files = get_files(&search_dir);
     println!("{}", files.len());
 
+    let files_count = files.len();
+
     let cores = std::thread::available_parallelism()
         .map(NonZeroUsize::get)
         .unwrap_or(0);
 
+    // Actual parallel workers' count, the number of files to be handled by all [0..n) cores
+    // and the no. of files to be handled by the last core
+    let (parallel_cores, files_per_core, extra_files_count) = match files_count {
+        n if n < cores => (n, 1, 0),
+        n => {
+            let files_per_core = n / cores;
+            let extra_files_count = n % cores;
+            (cores, files_per_core, extra_files_count)
+        }
+    };
+
     let rt = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(cores)
+        .worker_threads(parallel_cores)
         .enable_all()
         .build()
         .unwrap();
