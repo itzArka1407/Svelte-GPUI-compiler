@@ -7,4 +7,5 @@ A minimal compiler to convert svelte code into gpui
 - Performant code(on the generated GPUI side) is NOT the top priority as of now.
 
 ## Proposed architecture:
-- Use no. of OS threads for parallelism - as for concurrency, no. of tasks(per task representing a conversion) can be passed between threads(not sure though)
+- Use no. of OS threads for parallelism - as for concurrency, FOR NOW - the design does not rely on concurrency. This is the prescribed design -- might be changed in future if needed.
+- The conversion if per-file. It is a `.<src-extension>` to `.rs` conversion.
