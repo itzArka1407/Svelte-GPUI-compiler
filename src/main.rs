@@ -28,37 +28,33 @@ fn main() {
         }
     };
 
-    // The currently evaluated file indices
-    let mut file_idx_st; // The starting index of file to be evaluated in the current thread
-    let mut file_idx_end = 0; // The end index of the file to be evaluated in the current thread
+    std::thread::scope(|s| {
+        // The currently evaluated file indices
+        let mut file_idx_st; // The starting index of file to be evaluated in the current thread
+        let mut file_idx_end = 0; // The end index of the file to be evaluated in the current thread
 
-    let mut handles: Vec<_> = Vec::with_capacity(parallel_cores);
+        for i in 0..parallel_cores {
+            // Decreasing the extra files' count if present - and adding it onto the thread
+            let ex = if extra_files_count == 0 {
+                0
+            } else {
+                extra_files_count -= 1;
+                1
+            };
+            let files_count_for_current_thread = files_per_core + ex;
+            file_idx_st = file_idx_end;
+            file_idx_end += files_count_for_current_thread;
+            let files = files.clone();
 
-    for i in 0..parallel_cores {
-        // Decreasing the extra files' count if present - and adding it onto the thread
-        let ex = if extra_files_count == 0 {
-            0
-        } else {
-            extra_files_count -= 1;
-            1
-        };
-        let files_count_for_current_thread = files_per_core + ex;
-        file_idx_st = file_idx_end;
-        file_idx_end += files_count_for_current_thread;
-        let files = files.clone();
-
-        handles.push(std::thread::spawn(move || {
-            let f = &files[file_idx_st..file_idx_end];
-            println!(
-                "THREAD {i} handling on files_count: {}, indices: [{}, {})\n{f:#?}",
-                files_count_for_current_thread, file_idx_st, file_idx_end,
-            );
-        }));
-    }
-
-    for handle in handles {
-        handle.join().unwrap();
-    }
+            s.spawn(move || {
+                let f = &files[file_idx_st..file_idx_end];
+                println!(
+                    "THREAD {i} handling on files_count: {}, indices: [{}, {})\n{f:#?}",
+                    files_count_for_current_thread, file_idx_st, file_idx_end,
+                );
+            });
+        }
+    });
 
     // let rt = tokio::runtime::Builder::new_multi_thread()
     //     .worker_threads(parallel_cores)
